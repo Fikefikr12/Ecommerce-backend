@@ -1,0 +1,52 @@
+//" node-exp "  to create server command
+const express = require("express");
+const app = express();
+const dotenv = require("dotenv");
+const mongoose = require("mongoose");
+const bodyParser = require("body-parser");
+const productRoute = require("./routes/products");
+const authRoute = require("./routes/auth");
+const userRoute = require("./routes/users");
+const orderRoute = require("./routes/orders");
+const cartRoute = require("./routes/cart");
+const categoryRoute = require("./routes/category");
+const reviewRoute = require("./routes/review");
+const paymentRoute = require("./routes/payment");
+const wishlistRoute = require("./routes/wishList");
+const cors = require("cors");
+
+// load the enviromental variable from dotenv file
+dotenv.config();
+app.use(cors()); // to display data on chrome or frontend
+//app.use('/uploads',express.static('uploads'));
+app.use(bodyParser.json()); // parsing json request
+app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ limit: "10mb", extended: true }));
+
+const PORT = process.env.PORT || 5000;
+const MONGOURL = process.env.MONGO_URL;
+
+// to view on browser
+//app.get('/', (req, res) => res.send('Hello Wofikerld!'))
+
+mongoose
+  .connect(MONGOURL)
+  .then(() => {
+    console.log("Database connected successful");
+    app.listen(PORT, "0.0.0.0", () =>
+      console.log(` Server is running on port ${PORT}!`),
+    );
+  })
+  .catch((err) => console.log(err));
+
+app.use("/api/", authRoute);
+app.use("/api/products", productRoute);
+app.use("/api/users", userRoute);
+app.use("/api/orders", orderRoute);
+app.use("/api/cart", cartRoute);
+app.use("/api/category", categoryRoute);
+app.use("/api/reviews", reviewRoute);
+app.use("/api/payments", paymentRoute);
+app.use("/api/wishlist", wishlistRoute);
+
+// start server------------------------ npm start
