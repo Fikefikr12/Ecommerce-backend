@@ -13,6 +13,9 @@ const categoryRoute = require("./routes/category");
 const reviewRoute = require("./routes/review");
 const paymentRoute = require("./routes/payment");
 const wishlistRoute = require("./routes/wishList");
+const bannerRoute = require("./routes/banner");
+const brandRoute = require("./routes/brands");
+const addressRoute = require("./routes/address");
 const cors = require("cors");
 
 // load the enviromental variable from dotenv file
@@ -27,7 +30,14 @@ const PORT = process.env.PORT || 5000;
 const MONGOURL = process.env.MONGO_URL;
 
 // to view on browser
-//app.get('/', (req, res) => res.send('Hello Wofikerld!'))
+//app.get("/", (req, res) => res.send("Hello Wofikerld!"));
+
+app.get("/", (req, res) => {
+  res.json({
+    success: true,
+    message: "Ecommerce API is running",
+  });
+});
 
 mongoose
   .connect(MONGOURL)
@@ -38,7 +48,7 @@ mongoose
     );
   })
   .catch((err) => console.log(err));
-
+//console.log(process.env.MONGO_URL);
 app.use("/api/", authRoute);
 app.use("/api/products", productRoute);
 app.use("/api/users", userRoute);
@@ -48,5 +58,8 @@ app.use("/api/category", categoryRoute);
 app.use("/api/reviews", reviewRoute);
 app.use("/api/payments", paymentRoute);
 app.use("/api/wishlist", wishlistRoute);
+app.use("/api/banners", bannerRoute);
+app.use("/api/brands", brandRoute);
+app.use("/api/addresses", addressRoute);
 
 // start server------------------------ npm start

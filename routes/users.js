@@ -1,8 +1,9 @@
 const router = require("express").Router();
 const userController = require("../controllers/userControllers");
 const verifyFirebaseToken = require("../middleware/verifyFirebaseToken");
+const upload = require("../uploads/upload");
 
-router.post("/", userController.createUser);
+router.post("/", upload.array("images", 5), userController.createUser);
 // admin
 router.get("/", userController.getAllUsers);
 // get logged in user

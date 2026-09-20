@@ -5,19 +5,39 @@ const CategorySchema = new mongoose.Schema(
     name: {
       type: String,
       required: true,
+      trim: true,
       unique: true,
     },
-    image: String,
+
+    image: {
+      type: [String],
+      default: [],
+    },
+
     description: {
       type: String,
       default: "",
     },
+
+    isFeatured: {
+      type: Boolean,
+      default: false,
+    },
+
     isActive: {
       type: Boolean,
       default: true,
     },
+
+    parentId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Category",
+      default: null,
+    },
   },
-  { timestamps: true },
+  {
+    timestamps: true,
+  },
 );
 
 module.exports = mongoose.model("Category", CategorySchema);

@@ -1,9 +1,10 @@
 const User = require("../models/User");
-
+const admin = require("../config/firebaseAdmin");
 module.exports = {
   createUser: async (req, res) => {
     try {
-      const { firebaseUId, name, username, email, profileImage } = req.body;
+      const { firebaseUId, name, username, email, phone, address, location } =
+        req.body;
 
       // validation
       if (!firebaseUId || !username || !email) {
@@ -25,6 +26,12 @@ module.exports = {
         });
       }
 
+      let profileImage = [];
+
+      if (req.files && req.files.length > 0) {
+        profileImage = req.files.map((file) => file.path);
+      }
+
       // create user
       const newUser = new User({
         firebaseUId,
@@ -32,6 +39,9 @@ module.exports = {
         username,
         email,
         profileImage,
+        phone,
+        address,
+        location,
       });
 
       const savedUser = await newUser.save();
@@ -42,17 +52,40 @@ module.exports = {
         data: savedUser,
       });
     } catch (error) {
+      console.log("CREATE USER ERROR:", error);
+      res.status(500).json({
+        success: false,
+        message: error.message,
+      });
+    }
+  },
+  getAllUsers: async (req, res) => {
+    try {
+      const users = await User.find().sort({ createdAt: -1 });
+
+      if (users.length === 0) {
+        return res.status(404).json({
+          success: false,
+          message: "user Not Found.",
+        });
+      }
+
+      res.status(200).json({
+        success: true,
+        results: users.length,
+        data: users,
+      });
+    } catch (error) {
       res.status(500).json({
         success: false,
         message: "Internal Server Error",
       });
     }
   },
-
   // GET CURRENT LOGGED-IN USER
   getCurrentUser: async (req, res) => {
     try {
-      const user = await User.findone(req.user.uid);
+      const user = await User.findOne({ firebaseUId: req.user.uid });
 
       if (!user) {
         return res.status(404).json({
@@ -133,47 +166,40 @@ module.exports = {
       });
     }
   },
-  getAllUsers: async (req, res) => {
-    try {
-      const users = await User.find().sort({ createdAt: -1 });
 
-      if (users.length === 0) {
-        return res.status(404).json({
-          success: false,
-          message: "user Not Found.",
-        });
-      }
-
-      res.status(200).json({
-        success: true,
-        results: users.length,
-        data: users,
-      });
-    } catch (error) {
-      res.status(500).json({
-        success: false,
-        message: "Internal Server Error",
-      });
-    }
-  },
   deleteUser: async (req, res) => {
     try {
       const id = req.params.id;
 
-      const userExist = await User.findById(id);
+      const user = await User.findById(id);
 
-      if (!userExist) {
+      if (!user) {
         return res.status(400).json({
           success: false,
           message: "User does not exist",
         });
       }
+
+      try {
+        /// delete user from firebase Authentication if exist
+
+        await admin.auth().deleteUser(user.firebaseUId);
+      } catch (error) {
+        // Ignore if Firebase user doesn't exist
+        if (error.code !== "auth/user-not-found") {
+          throw error;
+        }
+      }
+
+      // delete mongodb user
       await User.findByIdAndDelete(id);
       res.status(200).json({
         success: true,
         message: "User deleted Successfully",
       });
     } catch (error) {
+      console.log("DELETE USER ERROR:", error);
+
       res.status(500).json({
         success: false,
         message: "Internal Server Error",

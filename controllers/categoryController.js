@@ -3,7 +3,7 @@ const Category = require("../models/category");
 module.exports = {
   createCategory: async (req, res) => {
     try {
-      const { name, image, description, isActive } = req.body;
+      const { name, description, isActive } = req.body;
 
       // validate
       if (!name) {
@@ -13,7 +13,7 @@ module.exports = {
         });
       }
 
-      const existingCategory = await Category.findOne({ name });
+      const existingCategory = await Category.findOne({ name: name.trim() });
 
       if (existingCategory) {
         return res.status(409).json({
@@ -22,17 +22,33 @@ module.exports = {
         });
       }
 
-      const category = await Category.create({
+      // handle image upload
+
+      let image = [];
+      // use uploaded file if provided    // cloudinary urls
+      if (req.files && req.files.length > 0) {
+        image = req.files.map((file) => file.path);
+      }
+      // require at least one image
+      if (image.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: "Please upload at least one image",
+        });
+      }
+
+      const category = new Category({
         name: name.trim(),
         image,
-        description,
-        isActive,
+        description: description || "",
+        isActive: isActive !== undefined ? isActive : true,
       });
+      const savedCategory = await category.save();
 
       res.status(201).json({
         success: true,
         message: "Category created Successfully",
-        data: category,
+        data: savedCategory,
       });
     } catch (error) {
       res.status(500).json({

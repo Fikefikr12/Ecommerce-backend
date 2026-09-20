@@ -1,3 +1,4 @@
+const { request } = require("express");
 const Product = require("../models/Product");
 
 module.exports = {
@@ -10,18 +11,22 @@ module.exports = {
         name,
         title,
         category,
-        price,
-        discountPrice,
         description,
-        sizes,
         brand,
+        thumbnail,
+        sku,
+        price,
+        salePrice,
         stock,
-        colors,
+        isFeatured,
+        productAttributes,
+        productVariations,
       } = req.body;
       // 1, validate required fileds
-      if (!name || !title || !category || !price) {
+      if (!name || !title || !category || price == null) {
         return res.status(400).json({
-          message: "Name,title and category are required fileds",
+          success: false,
+          message: "Name, title, category, and price are required.",
         });
       }
       // 2️⃣ Check if product already exists (example: by name)
@@ -40,6 +45,16 @@ module.exports = {
       if (req.files && req.files.length > 0) {
         imageUrl = req.files.map((file) => file.path);
       }
+
+      // Parse JSON
+      // ==========================
+      const parsedAttribtes = productAttributes
+        ? JSON.parse(productAttributes)
+        : [];
+      const parsedVariation = productVariations
+        ? JSON.parse(productVariations)
+        : [];
+
       // create new product
       // const newProduct= new Product(req.body); //it working but  image is not uploaded
 
@@ -47,14 +62,17 @@ module.exports = {
         name,
         title,
         category,
-        discountPrice,
-        price,
         description,
+        brand,
+        price,
+        salePrice,
         imageUrl,
         stock,
-        brand,
-        sizes: sizes ? JSON.parse(sizes) : [],
-        colors: colors ? JSON.parse(colors) : [],
+        sku,
+        isFeatured,
+        thumbnail,
+        productAttributes: parsedAttribtes,
+        productVariations: parsedVariation,
       });
 
       const savedProduct = await newProduct.save();
@@ -65,6 +83,7 @@ module.exports = {
         data: savedProduct,
       });
     } catch (error) {
+      console.error(error);
       res.status(500).json({
         success: false,
         message: "Internal Server error",
@@ -74,16 +93,37 @@ module.exports = {
 
   getAllProducts: async (req, res) => {
     try {
-      const products = await Product.find().sort({ createdAt: -1 });
-      if (products.length === 0) {
-        return res.status(404).json({ message: "Product Not Found." });
+      // const products = await Product.find().sort({ createdAt: -1 });
+      // if (products.length === 0) {
+      //   return res.status(404).json({ message: "Product Not Found." });
+      // }
+      // res.status(200).json({
+      //   success: true,
+      //   total: products.length,
+      //   data: products,
+      // });
+      const page = parseInt(req.query.page) || 1;
+      const limit = parseInt(req.query.limit) || 0; // 0=all products
+
+      let query = Product.find().sort({ createdAt: -1 });
+
+      if (limit > 0) {
+        const skip = (page - 1) * limit;
+        query = query.skip(skip).limit(limit);
       }
+
+      const products = await query;
+      const total = await Product.countDocuments();
+
       res.status(200).json({
         success: true,
-        total: products.length,
+        total,
+        page,
+        limit,
         data: products,
       });
     } catch (error) {
+      console.error(error);
       res.status(500).json({
         message: "Internal Server error",
       });
@@ -93,6 +133,8 @@ module.exports = {
     try {
       const id = req.params.id;
       const productExist = await Product.findOne({ _id: id });
+      // equivalent
+      //  const product = await Product.findById(req.params.id);
 
       if (!productExist) {
         return res.status(404).json({
@@ -114,24 +156,29 @@ module.exports = {
   updateProduct: async (req, res) => {
     try {
       const id = req.params.id;
-      const productExist = await Product.findById(id);
+      const product = await Product.findById(id);
 
-      if (!productExist) {
+      if (!product) {
         return res.status(404).json({
           message: " Product Not Found.",
         });
       }
 
+      let imageUrl = product.imageUrl;
+      if (req.files && req.files.length > 0) {
+        imageUrl = req.files.map((file) => file.path);
+      }
+
       const updatedData = {
         ...req.body,
-        imageUrl:
-          req.files && req.files.length > 0
-            ? req.files.map((file) => file.path)
-            : productExist.imageUrl,
-        sizes: req.body.sizes ? JSON.parse(req.body.sizes) : productExist.sizes,
-        colors: req.body.colors
-          ? JSON.parse(req.body.colors)
-          : productExist.colors,
+        imageUrl: imageUrl,
+        productAttributes: req.body.productAttributes
+          ? JSON.parse(req.body.productAttributes)
+          : product.productAttributes,
+
+        productVariations: req.body.productVariations
+          ? JSON.parse(req.body.productVariations)
+          : product.productVariations,
       };
 
       const updatedProduct = await Product.findByIdAndUpdate(id, updatedData, {
@@ -145,22 +192,25 @@ module.exports = {
       });
     } catch (error) {
       res.status(500).json({
+        success: false,
         message: "Internal Server error",
       });
     }
   },
   deleteProduct: async (req, res) => {
     try {
-      const id = req.params.id;
-      const productExist = await Product.findOne({ _id: id });
+      // const id = req.params.id;
+      // const productExist = await Product.findOne({ _id: id });
 
-      if (!productExist) {
+      const product = await Product.findById(req.params.id);
+
+      if (!product) {
         return res.status(404).json({
           message: "Product is not Found",
         });
       }
 
-      await Product.findByIdAndDelete(id);
+      await Product.deleteOne({ _id: req.params.id });
       res.status(200).json({ message: "Product deleted successfully" });
     } catch (error) {
       res.status(500).json({

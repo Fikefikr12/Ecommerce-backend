@@ -81,7 +81,7 @@ module.exports = {
       res.status(200).json({
         success: true,
         results: wishlist.products.length,
-        data: wishlist,
+        data: wishlist.products,
       });
     } catch (error) {
       console.log(error);
