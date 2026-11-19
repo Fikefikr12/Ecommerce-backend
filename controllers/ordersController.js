@@ -10,6 +10,23 @@ module.exports = {
 
       const { shippingAddress, paymentMethod, deliveryFee } = req.body;
 
+      // NEW: validate input
+      const ALLOWED = ["cash_on_delivery", "telebirr", "chapa", "cbe"];
+
+      if (!ALLOWED.includes(paymentMethod)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid payment method",
+        });
+      }
+
+      const a = shippingAddress || {};
+      if (!a.fullName || !a.phone || !a.city || !a.street) {
+        return res.status(400).json({
+          success: false,
+          message: "Shipping address is incomplete",
+        });
+      }
       // find user cart
       const cart = await Cart.findOne({ userId }).populate("items.productItem");
 
@@ -21,16 +38,22 @@ module.exports = {
       }
 
       // create order items
-      const orderItems = cart.items.map((item) => ({
-        productId: item.productItem._id,
-        quantity: item.quantity,
-        selectedSize: item.selectedSize,
-        selectedColor: item.selectedColor,
-        price: item.productItem.price,
-      }));
+      const orderItems = cart.items
+        .filter((item) => item.productItem)
+        .map((item) => ({
+          productId: item.productItem._id,
+          quantity: item.quantity,
+          selectedSize: item.selectedSize,
+          selectedColor: item.selectedColor,
+          selectedImage: item.selectedImage || "",
+          price: item.unitPrice > 0 ? item.unitPrice : item.productItem.price,
+        }));
 
       // subtotal
-      const subtotal = cart.items.reduce((acc, item) => acc + item.subtotal, 0);
+      const subtotal = orderItems.reduce(
+        (acc, item) => acc + item.price * item.quantity,
+        0,
+      );
 
       // total
       const total = subtotal + (deliveryFee || 0);

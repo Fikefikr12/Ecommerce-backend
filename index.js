@@ -1,4 +1,9 @@
 //" node-exp "  to create server command
+
+// load the enviromental variable from dotenv file
+// dotenv.config();
+require("dotenv").config();
+
 const express = require("express");
 const app = express();
 const dotenv = require("dotenv");
@@ -16,15 +21,23 @@ const wishlistRoute = require("./routes/wishList");
 const bannerRoute = require("./routes/banner");
 const brandRoute = require("./routes/brands");
 const addressRoute = require("./routes/address");
+const chapaRoute = require("./routes/chapaRoutes");
 const cors = require("cors");
 
-// load the enviromental variable from dotenv file
-dotenv.config();
 app.use(cors()); // to display data on chrome or frontend
 //app.use('/uploads',express.static('uploads'));
 app.use(bodyParser.json()); // parsing json request
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ limit: "10mb", extended: true }));
+app.use(
+  "/api/chapa/webhook",
+  express.raw({ type: "application/json" }),
+  (req, res, next) => {
+    req.rawBody = req.body;
+    req.body = JSON.parse(req.body.toString("utf8"));
+    next();
+  },
+);
 
 const PORT = process.env.PORT || 5000;
 const MONGOURL = process.env.MONGO_URL;
@@ -61,5 +74,5 @@ app.use("/api/wishlist", wishlistRoute);
 app.use("/api/banners", bannerRoute);
 app.use("/api/brands", brandRoute);
 app.use("/api/addresses", addressRoute);
-
+app.use("/api/chapa", chapaRoute);
 // start server------------------------ npm start

@@ -25,6 +25,8 @@ const OrderSchema = new mongoose.Schema(
 
         selectedColor: String,
 
+        selectedImage: String,
+
         price: {
           type: Number,
           required: true,
@@ -71,7 +73,7 @@ const OrderSchema = new mongoose.Schema(
 
     paymentMethod: {
       type: String,
-      enum: ["cash_on_delivery", "card", "telebirr", "chapa"],
+      enum: ["cash_on_delivery", "telebirr", "chapa", "cbe", "card"],
       default: "cash_on_delivery",
     },
 
