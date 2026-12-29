@@ -39,6 +39,7 @@ const CategorySchema = new mongoose.Schema(
     timestamps: true,
   },
 );
+CategorySchema.index({ parentId: 1, isActive: 1 });
 
 module.exports = mongoose.model("Category", CategorySchema);
 

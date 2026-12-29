@@ -5,9 +5,13 @@
 require("dotenv").config();
 
 const express = require("express");
-const app = express();
-const dotenv = require("dotenv");
 const mongoose = require("mongoose");
+const cors = require("cors");
+
+const app = express();
+
+const dotenv = require("dotenv");
+
 const bodyParser = require("body-parser");
 const productRoute = require("./routes/products");
 const authRoute = require("./routes/auth");
@@ -22,7 +26,6 @@ const bannerRoute = require("./routes/banner");
 const brandRoute = require("./routes/brands");
 const addressRoute = require("./routes/address");
 const chapaRoute = require("./routes/chapaRoutes");
-const cors = require("cors");
 
 app.use(cors()); // to display data on chrome or frontend
 //app.use('/uploads',express.static('uploads'));

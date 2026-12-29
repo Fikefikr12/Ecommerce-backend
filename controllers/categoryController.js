@@ -3,7 +3,7 @@ const Category = require("../models/category");
 module.exports = {
   createCategory: async (req, res) => {
     try {
-      const { name, description, isActive } = req.body;
+      const { name, description, isActive, isFeatured, parentId } = req.body;
 
       // validate
       if (!name) {
@@ -20,6 +20,27 @@ module.exports = {
           success: false,
           message: "Category already exist",
         });
+      }
+
+      let parentCategory = null;
+
+      if (parentId) {
+        parentCategory = await Category.findById(parentId);
+
+        if (!parentCategory) {
+          return res.status(404).json({
+            success: false,
+            message: "Parent category not found",
+          });
+        }
+
+        // Only allow one level of subcategories.
+        if (parentCategory.parentId) {
+          return res.status(400).json({
+            success: false,
+            message: "Nested subcategories are not allowed",
+          });
+        }
       }
 
       // handle image upload
@@ -42,7 +63,10 @@ module.exports = {
         image,
         description: description || "",
         isActive: isActive !== undefined ? isActive : true,
+        isFeatured: isFeatured ?? false,
+        parentId: parentCategory?._id ?? null,
       });
+
       const savedCategory = await category.save();
 
       res.status(201).json({

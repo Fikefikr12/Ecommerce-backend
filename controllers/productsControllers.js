@@ -1,7 +1,97 @@
-const { request } = require("express");
+const mongoose = require("mongoose");
 const Product = require("../models/Product");
+const Category = require("../models/category");
+const ProductCategory = require("../models/productCategory");
 
 module.exports = {
+  linkProductToCategory: async (req, res) => {
+    try {
+      const { productId, categoryId } = req.body || {};
+
+      if (!productId || !categoryId) {
+        return res.status(400).json({
+          success: false,
+          message: "productId and categoryId are required",
+          receivedBody: req.body,
+        });
+      }
+
+      if (
+        !mongoose.Types.ObjectId.isValid(productId) ||
+        !mongoose.Types.ObjectId.isValid(categoryId)
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid productId or categoryId",
+        });
+      }
+
+      const [product, category] = await Promise.all([
+        Product.findById(productId),
+        Category.findById(categoryId),
+      ]);
+
+      if (!product) {
+        return res.status(404).json({
+          success: false,
+          message: "Product not found",
+        });
+      }
+
+      if (!category) {
+        return res.status(404).json({
+          success: false,
+          message: "Category not found",
+        });
+      }
+
+      if (!category.isActive) {
+        return res.status(400).json({
+          success: false,
+          message: "Category is inactive",
+        });
+      }
+
+      const existingLink = await ProductCategory.findOne({
+        productId,
+        categoryId,
+      });
+
+      if (existingLink) {
+        return res.status(409).json({
+          success: false,
+          message: "Product is already linked to this category",
+          data: existingLink,
+        });
+      }
+
+      const productCategory = await ProductCategory.create({
+        productId,
+        categoryId,
+      });
+
+      return res.status(201).json({
+        success: true,
+        message: "Product linked to category successfully",
+        data: productCategory,
+      });
+    } catch (error) {
+      if (error.code === 11000) {
+        return res.status(409).json({
+          success: false,
+          message: "Product is already linked to this category",
+        });
+      }
+
+      console.error("Link product category error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Internal server error",
+      });
+    }
+  },
+
   createProduct: async (req, res) => {
     // const newProduct= await Product.create(req.body);
     // or short method 😂
@@ -77,6 +167,35 @@ module.exports = {
 
       const savedProduct = await newProduct.save();
 
+      // 2. Create product-category relationships
+      const categoryIds = JSON.parse(req.body.categoryIds || "[]");
+
+      console.log("Received category IDs:", categoryIds);
+
+      const validCategories = await Category.find({
+        _id: { $in: categoryIds },
+        isActive: true,
+      });
+
+      console.log("Valid categories:", validCategories);
+
+      if (validCategories.length !== new Set(categoryIds).size) {
+        await Product.findByIdAndDelete(savedProduct._id);
+
+        return res.status(400).json({
+          success: false,
+          message: "One or more categories are invalid",
+        });
+      }
+
+      const relationships = await ProductCategory.insertMany(
+        validCategories.map((category) => ({
+          productId: savedProduct._id,
+          categoryId: category._id,
+        })),
+      );
+
+      console.log("Created relationships:", relationships);
       res.status(201).json({
         success: true,
         message: "Product created successfully",
