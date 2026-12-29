@@ -1,5 +1,6 @@
 const User = require("../models/User");
 const admin = require("../config/firebaseAdmin");
+const { request } = require("express");
 module.exports = {
   createUser: async (req, res) => {
     try {
@@ -149,10 +150,22 @@ module.exports = {
           message: "User does not exist",
         });
       }
+
+      // get normal fields from the request
+      const updateData = { ...req.body };
+
+      // Check whether a new profile image was uploaded
+      if (req.files && req.files.length > 0) {
+        updateData.profileImage = req.files[0].path;
+      }
+
       const updateUser = await User.findByIdAndUpdate(
         id,
-        { ...req.body },
-        { new: true, runValidators: true },
+        { $set: updateData },
+        {
+          new: true,
+          runValidators: true,
+        },
       );
       res.status(200).json({
         success: true,

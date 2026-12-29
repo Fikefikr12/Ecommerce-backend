@@ -10,7 +10,7 @@ router.get("/", userController.getAllUsers);
 router.get("/me", verifyFirebaseToken, userController.getCurrentUser);
 // Single user
 router.get("/:id", userController.getSingleUser);
-router.put("/:id", userController.updateUser);
+router.put("/:id", upload.array("images", 1), userController.updateUser);
 router.patch("/:id/role", userController.changeUserRole);
 router.delete("/:id", userController.deleteUser);
 
